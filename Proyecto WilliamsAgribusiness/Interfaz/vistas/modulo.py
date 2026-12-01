@@ -3,7 +3,7 @@ from tkinter import messagebox
 import customtkinter as ctk
 
 from CapaNegocios.InventarioNegocio import InventarioNegocio
-
+from CapaNegocios.VentasEntregasNegocio import VentasEntregasNegocio
 
 class ModuleView(ctk.CTkFrame):
 
@@ -16,9 +16,11 @@ class ModuleView(ctk.CTkFrame):
         self.entries = {}
 
         if module_name.lower() == "inventario":
-            self._build_inventario()
+         self._build_inventario()
+        elif module_name.lower() == "ventas y entregas":
+         self._build_ventas_entregas()
         else:
-            self._build()
+         self._build()
 
     # ==================================================
     # MODULO INVENTARIO
@@ -349,6 +351,177 @@ class ModuleView(ctk.CTkFrame):
     # ==================================================
     # RESTO DE MODULOS: INTERFAZ DE DEMOSTRACION
     # ==================================================
+
+
+        # ==================================================
+    # MODULO VENTAS Y ENTREGAS (KPIS, TRAZABILIDAD Y MINERIA)
+    # ==================================================
+
+    def _build_ventas_entregas(self):
+        ctk.CTkLabel(
+            self,
+            text="Ventas y Entregas | Agricultura 4.0",
+            font=ctk.CTkFont(size=27, weight="bold"),
+            text_color="#172B4D"
+        ).pack(anchor="w", pady=(4, 0))
+
+        ctk.CTkLabel(
+            self,
+            text="Gestión comercial B2B, trazabilidad por lote QR, KPIs OTIF y minería de datos.",
+            font=ctk.CTkFont(size=13),
+            text_color="#64748B"
+        ).pack(anchor="w", pady=(0, 18))
+
+        selector = ctk.CTkFrame(self, fg_color="#FFFFFF", corner_radius=12)
+        selector.pack(fill="x", pady=(0, 14))
+
+        ctk.CTkLabel(
+            selector,
+            text="Operación:",
+            font=ctk.CTkFont(size=12, weight="bold"),
+            text_color="#334155"
+        ).pack(side="left", padx=(15, 8), pady=12)
+
+        self.operacion_ve = ctk.CTkOptionMenu(
+            selector,
+            values=[
+                "Consultar ventas",
+                "Registrar venta",
+                "Confirmar entrega",
+                "Trazabilidad QR por lote",
+                "KPIs y Minería de Datos"
+            ],
+            command=self._cambiar_operacion_ve,
+            width=240
+        )
+        self.operacion_ve.pack(side="left", pady=10)
+
+        self.content = ctk.CTkFrame(
+            self,
+            fg_color="#FFFFFF",
+            corner_radius=12,
+            border_width=1,
+            border_color="#E2E8F0"
+        )
+        self.content.pack(fill="both", expand=True)
+
+        self._cambiar_operacion_ve("Consultar ventas")
+
+    def _cambiar_operacion_ve(self, operacion):
+        for widget in self.content.winfo_children():
+            widget.destroy()
+        self.entries = {}
+
+        ctk.CTkLabel(
+            self.content,
+            text=operacion,
+            font=ctk.CTkFont(size=19, weight="bold"),
+            text_color="#172B4D"
+        ).pack(anchor="w", padx=18, pady=(16, 10))
+
+        if operacion == "Consultar ventas":
+            self._crear_campo(self.content, "ID Cliente", "Dejar vacío para ver todos")
+            self._crear_campo(self.content, "Estado Venta", "Facturada, Pagada o Pendiente (opcional)")
+            ctk.CTkButton(self.content, text="Buscar ventas", command=self._accion_consultar_ventas).pack(anchor="w", padx=18, pady=10)
+            self._crear_resultados()
+            self._accion_consultar_ventas()
+
+        elif operacion == "Registrar venta":
+            scroll = ctk.CTkScrollableFrame(self.content, fg_color="transparent")
+            scroll.pack(fill="both", expand=True, padx=4, pady=4)
+            self._crear_campo(scroll, "Número Venta", "Ej: VTA-2026-0099")
+            self._crear_campo(scroll, "ID Cliente", "Ej: 2")
+            self._crear_campo(scroll, "Tipo Venta", "Piloto, Contrato o Directa")
+            self._crear_campo(scroll, "Moneda", "CRC o USD")
+            self._crear_campo(scroll, "Días Crédito", "Ej: 30")
+            self._crear_campo(scroll, "ID Producto", "Ej: 1")
+            self._crear_campo(scroll, "Lote Producción (QR)", "Ej: LOT-20261130-01")
+            self._crear_campo(scroll, "Cantidad", "Ej: 150")
+            self._crear_campo(scroll, "Unidad Medida", "Kilogramo, Caja o Malla")
+            self._crear_campo(scroll, "Precio Unitario", "Ej: 2600")
+            self._crear_campo(scroll, "Calibre", "Ej: Calibre estándar supermercado")
+            ctk.CTkButton(scroll, text="Guardar venta", command=self._accion_registrar_venta).pack(anchor="w", padx=18, pady=15)
+
+        elif operacion == "Confirmar entrega":
+            self._crear_campo(self.content, "Código Entrega", "Ej: ENT-2026-0005")
+            self._crear_campo(self.content, "Nombre Recibe", "Persona que recibe en destino")
+            self._crear_campo(self.content, "Temperatura (°C)", "Ej: 4.5 (Alerta si > 6.0)")
+            self._crear_campo(self.content, "Cajas Retornables", "Cantidad de cajas entregadas")
+            self._crear_campo(self.content, "Observaciones", "Opcional")
+            ctk.CTkButton(self.content, text="Confirmar entrega", command=self._accion_confirmar_entrega).pack(anchor="w", padx=18, pady=15)
+
+        elif operacion == "Trazabilidad QR por lote":
+            self._crear_campo(self.content, "Lote Producción", "Ej: LOT-20261101-04 (vacío = todos)")
+            ctk.CTkButton(self.content, text="Auditar trazabilidad", command=self._accion_trazabilidad).pack(anchor="w", padx=18, pady=10)
+            self._crear_resultados()
+            self._accion_trazabilidad()
+
+        elif operacion == "KPIs y Minería de Datos":
+            ctk.CTkButton(self.content, text="Actualizar KPIs y Patrones", command=self._accion_kpis_mineria).pack(anchor="w", padx=18, pady=8)
+            self._crear_resultados()
+            self._accion_kpis_mineria()
+
+    def _accion_consultar_ventas(self):
+        try:
+            id_cli = self._obtener_id("ID Cliente")
+            estado = self.entries["Estado Venta"].get().strip() or None
+            datos = VentasEntregasNegocio.consultar_ventas(id_cli, estado)
+            self._mostrar_resultados(datos)
+        except Exception as e:
+            messagebox.showerror("Error", str(e))
+
+    def _accion_registrar_venta(self):
+        try:
+            VentasEntregasNegocio.registrar_venta(
+                numero_venta=self.entries["Número Venta"].get().strip(),
+                id_cliente=self._obtener_id("ID Cliente"),
+                tipo_venta=self.entries["Tipo Venta"].get().strip(),
+                moneda=self.entries["Moneda"].get().strip().upper(),
+                dias_credito=int(self.entries["Días Crédito"].get().strip()),
+                id_producto=self._obtener_id("ID Producto"),
+                lote_produccion=self.entries["Lote Producción (QR)"].get().strip(),
+                cantidad=float(self.entries["Cantidad"].get().strip()),
+                unidad_medida=self.entries["Unidad Medida"].get().strip(),
+                precio_unitario=float(self.entries["Precio Unitario"].get().strip()),
+                calibre=self.entries["Calibre"].get().strip() or None
+            )
+            messagebox.showinfo("Éxito", "Venta y trazabilidad de lote registradas correctamente.")
+            self._cambiar_operacion_ve("Consultar ventas")
+        except Exception as e:
+            messagebox.showerror("Error al registrar venta", str(e))
+
+    def _accion_confirmar_entrega(self):
+        try:
+            alerta = VentasEntregasNegocio.confirmar_entrega(
+                codigo_entrega=self.entries["Código Entrega"].get().strip(),
+                nombre_recibe=self.entries["Nombre Recibe"].get().strip(),
+                temperatura=float(self.entries["Temperatura (°C)"].get().strip()),
+                cajas_retornables=int(self.entries["Cajas Retornables"].get().strip()),
+                observaciones=self.entries["Observaciones"].get().strip() or None
+            )
+            if alerta:
+                messagebox.showwarning("Entrega confirmada con alerta", "Se registró la entrega, pero la temperatura superó los 6.0°C (Ruptura de cadena de frío).")
+            else:
+                messagebox.showinfo("Éxito", "Entrega confirmada dentro del rango óptimo de cadena de frío.")
+        except Exception as e:
+            messagebox.showerror("Error en entrega", str(e))
+
+    def _accion_trazabilidad(self):
+        try:
+            lote = self.entries["Lote Producción"].get().strip() or None
+            datos = VentasEntregasNegocio.consultar_trazabilidad_lote(lote)
+            self._mostrar_resultados(datos)
+        except Exception as e:
+            messagebox.showerror("Error", str(e))
+
+    def _accion_kpis_mineria(self):
+        try:
+            res = VentasEntregasNegocio.obtener_kpis_y_mineria()
+            combinado = res["mineria_patrones"] + res["kpis_chofer"]
+            self._mostrar_resultados(combinado)
+        except Exception as e:
+            messagebox.showerror("Error en KPIs", str(e))
+
 
     def _build(self):
 
